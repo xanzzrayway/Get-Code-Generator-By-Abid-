@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=1.5">
+    <title>𝗛𝗔𝗖𝗞 𝗛𝗧𝗠𝗟 𝗩𝟮</title>
+    <style>
+        :root {
+            --bg-dark: #000000;
+            --border-color: rgba(255,255,255,0.15);
+            --text-main: #ffffff;
+            --panel-bg: rgba(255,255,255,0.03);
+            --blue-accent: #0080ff;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --py-accent: #ffa500;
+            --syn-tag: #ffffff;
+            --syn-attr: #cccccc;
+            --syn-comm: #444444;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            color: var(--text-main);
+        }
+
+        /* ===== TITLE BAR ===== */
+        .title-bar {
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            display: flex;
+            align-items: stretch;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.03);
+            overflow: hidden;
+            min-height: 46px;
+        }
+        .hamburger-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 13px 14px;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            z-index: 1;
+        }
+        .hamburger-btn:hover { background: rgba(255,255,255,0.05); }
+        .hamburger-btn span {
+            display: block;
+            width: 18px;
+            height: 2px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 2px;
+            transition: background 0.2s;
+        }
+        .hamburger-btn:hover span { background: #fff; }
+        .title-box {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            pointer-events: none;
+            padding: 0 46px;
+        }
+        .title-box span#titleText {
+            font-weight: 800;
+            font-size: clamp(0.6rem, 3.8vw, 1rem);
+            letter-spacing: clamp(0px, 0.4vw, 3px);
+            text-transform: uppercase;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .title-beta-pill {
+            font-size: 0.52rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: rgba(255,165,0,0.1);
+            border: 1px solid rgba(255,165,0,0.4);
+            color: var(--py-accent);
+            display: none;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 900;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .sidebar-overlay.open { opacity: 1; pointer-events: all; }
+        .sidebar {
+            position: fixed; top: 0; left: 0;
+            width: 270px; height: 100%;
+            background: #080808;
+            border-right: 1px solid rgba(255,255,255,0.1);
+            z-index: 901;
+            display: flex; flex-direction: column;
+            transform: translateX(-100%);
+            transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
+        }
+        .sidebar.open { transform: translateX(0); }
+        .sidebar-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 18px 16px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        .sidebar-title {
+            font-size: 0.65rem; font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            color: var(--blue-accent);
+        }
+        .sidebar-close {
+            background: none;
+            border: 1px solid rgba(255,255,255,0.12);
+            color: rgba(255,255,255,0.4);
+            width: 24px; height: 24px;
+            border-radius: 50%; cursor: pointer;
+            font-size: 11px;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s;
+        }
+        .sidebar-close:hover { border-color: var(--error-color); color: var(--error-color); }
+        .sidebar-menu { display: flex; flex-direction: column; padding: 12px 10px; gap: 4px; }
+        .menu-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .menu-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08); }
+        .menu-item.active { background: rgba(0,128,255,0.07); border-color: rgba(0,128,255,0.25); }
+        .menu-item.active-py { background: rgba(255,165,0,0.07); border-color: rgba(255,165,0,0.25); }
+        .menu-icon {
+            width: 32px; height: 32px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .menu-item.active .menu-icon, .menu-item.active-py .menu-icon { background: rgba(0,128,255,0.1); border-color: rgba(0,128,255,0.3); }
+        .menu-item.active-py .menu-icon { background: rgba(255,165,0,0.1); border-color: rgba(255,165,0,0.3); }
+        .menu-icon svg { width: 15px; height: 15px; stroke: rgba(255,255,255,0.45); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .menu-item.active .menu-icon svg { stroke: var(--blue-accent); }
+        .menu-item.active-py .menu-icon svg { stroke: var(--py-accent); }
+        .menu-text { flex: 1; }
+        .menu-label { font-size: 0.78rem; font-weight: 600; color: rgba(255,255,255,0.7); letter-spacing: 0.3px; display: block; }
+        .menu-item.active .menu-label, .menu-item.active-py .menu-label { color: #fff; }
+        .menu-desc { font-size: 0.6rem; color: rgba(255,255,255,0.25); letter-spacing: 0.5px; margin-top: 1px; display: block; }
+        .badge-beta {
+            font-size: 0.5rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+            padding: 2px 6px; border-radius: 3px;
+            background: rgba(255,165,0,0.1); border: 1px solid rgba(255,165,0,0.3); color: #ffa500;
+        }
+
+        /* ===== MAIN CONTENT PANELS ===== */
+        .panel { display: none; width: 100%; flex-direction: column; align-items: center; }
+        .panel.active { display: flex; }
+
+        .header-section { width: 100%; max-width: 500px; text-align: center; margin-bottom: 30px; }
+        .divider { width: 100%; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); margin-bottom: 25px; }
+        .input-group { display: flex; flex-direction: column; gap: 15px; }
+
+        input[type="url"] {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 14px; color: #fff;
+            border-radius: 8px; outline: none;
+            width: 100%;
+        }
+
+        .gen-btn {
+            position: relative;
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white; font-weight: 700;
+            padding: 14px; cursor: pointer;
+            border-radius: 8px; transition: 0.3s; min-height: 50px;
+            width: 100%;
+        }
+        .gen-btn.py-style {
+            background: rgba(255,165,0,0.07);
+            border-color: rgba(255,165,0,0.3);
+        }
+        .gen-btn.py-style:hover { background: rgba(255,165,0,0.12); border-color: rgba(255,165,0,0.5); }
+
+        /* Result box */
+        .result-box {
+            width: 100%; max-width: 920px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            display: none; flex-direction: column; gap: 16px; margin-top: 20px;
+        }
+        .result-box.visible { display: flex; }
+
+        .badge {
+            padding: 8px 12px; font-weight: 600; font-size: 0.85rem;
+            border-radius: 4px; background: rgba(0,0,0,0.2); transition: all 0.3s ease;
+        }
+        .creator-badge { border: 1px solid var(--blue-accent); color: var(--blue-accent); }
+        .creator-badge.py { border-color: var(--py-accent); color: var(--py-accent); }
+        .status-badge { border: 1px solid rgba(255,255,255,0.1); }
+        .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .meta-grid .badge {
+            display: flex; align-items: center; justify-content: center; text-align: center;
+            min-height: 32px; padding: 4px 8px; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem;
+            border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.7);
+        }
+
+        /* Code */
+        .code-wrapper { position: relative; background: #050505; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; }
+        .code-container {
+            max-height: 450px; overflow-y: auto; overflow-x: hidden;
+            padding: 1rem; scrollbar-width: thin; scrollbar-color: #ffffff transparent;
+        }
+        .code-container::-webkit-scrollbar { width: 3px; }
+        .code-container::-webkit-scrollbar-thumb { background: #ffffff; }
+        .code-container.py-scroll { scrollbar-color: #ffa500 transparent; }
+        .code-container.py-scroll::-webkit-scrollbar-thumb { background: #ffa500; }
+
+        .copy-btn {
+            position: absolute; top: 10px; left: 10px;
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2); color: #fff;
+            padding: 6px 14px; font-weight: 600; font-size: 0.75rem;
+            cursor: pointer; border-radius: 4px; z-index: 100;
+            display: none; min-width: 90px; justify-content: center; align-items: center; gap: 6px; transition: 0.3s;
+        }
+        .copy-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+        .copy-btn.success { background: var(--success-color) !important; color: white !important; }
+        .copy-btn.error { background: var(--error-color) !important; color: white !important; }
+        .preview-btn {
+            position: absolute; top: 10px; left: 115px;
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2); color: #fff;
+            padding: 6px 14px; font-weight: 600; font-size: 0.75rem;
+            cursor: pointer; border-radius: 4px; z-index: 100;
+            display: none; align-items: center; gap: 6px; transition: 0.3s;
+        }
+        .preview-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+        .preview-btn:hover { background: rgba(255,255,255,0.1); }
+
+        /* Tab bar (HTML CSS JS panel) */
+        .tab-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 6px 16px; font-size: 0.72rem; font-weight: 700;
+            letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+            border-radius: 5px; border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.4); transition: 0.2s;
+        }
+        .tab-btn.active { background: rgba(0,128,255,0.1); border-color: rgba(0,128,255,0.4); color: var(--blue-accent); }
+        .tab-btn:hover:not(.active) { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7); }
+
+        /* Download buttons */
+        .dl-btn {
+            display: none; align-items: center; justify-content: center; gap: 8px;
+            background: rgba(0,128,255,0.08); border: 1px solid rgba(0,128,255,0.4);
+            color: var(--blue-accent); padding: 12px 20px; font-weight: 700;
+            font-size: 0.85rem; letter-spacing: 1.5px; text-transform: uppercase;
+            cursor: pointer; border-radius: 6px; transition: all 0.3s ease; width: 100%;
+        }
+        .dl-btn:hover { background: rgba(0,128,255,0.15); border-color: var(--blue-accent); box-shadow: 0 0 16px rgba(0,128,255,0.2); }
+        .dl-btn.css-style { background: rgba(255,100,0,0.08); border-color: rgba(255,100,0,0.4); color: #ff6400; }
+        .dl-btn.css-style:hover { background: rgba(255,100,0,0.15); border-color: #ff6400; box-shadow: 0 0 16px rgba(255,100,0,0.2); }
+        .dl-btn.js-style { background: rgba(255,200,0,0.08); border-color: rgba(255,200,0,0.4); color: #ffc800; }
+        .dl-btn.js-style:hover { background: rgba(255,200,0,0.15); border-color: #ffc800; box-shadow: 0 0 16px rgba(255,200,0,0.2); }
+        .dl-btn.py-style { background: rgba(255,165,0,0.08); border-color: rgba(255,165,0,0.4); color: var(--py-accent); }
+        .dl-btn.py-style:hover { background: rgba(255,165,0,0.15); border-color: var(--py-accent); box-shadow: 0 0 16px rgba(255,165,0,0.2); }
+        .dl-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .dl-section { display: none; flex-direction: column; gap: 8px; }
+
+        .code-line { font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; display: block; opacity: 0; animation: typeLine 0.2s ease forwards; }
+        @keyframes typeLine { to { opacity: 1; } }
+        .hl-tag { color: var(--syn-tag); }
+        .hl-attr { color: var(--syn-attr); }
+        .hl-comm { color: var(--syn-comm); }
+        .py-kw { color: #ff7043; } .py-str { color: #aed581; } .py-comm { color: #444; } .py-num { color: #80cbc4; }
+
+        .btn-spinner {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 18px; height: 18px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 0.8s infinite linear;
+        }
+        .btn-spinner.py { border-color: rgba(255,165,0,0.2); border-top-color: #ffa500; }
+        @keyframes spin { 0% { transform: translate(-50%,-50%) rotate(0deg); } 100% { transform: translate(-50%,-50%) rotate(360deg); } }
+
+        /* Beta tag inside panel */
+        .beta-tag {
+            display: inline-block;
+            font-size: 0.52rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: rgba(255,165,0,0.1);
+            border: 1px solid rgba(255,165,0,0.4);
+            color: var(--py-accent);
+            margin-bottom: 16px;
+        }
+
+        /* Preview Modal */
+        .preview-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .preview-overlay.open { opacity: 1; pointer-events: all; }
+        .preview-modal {
+            width: 100%; max-width: 960px; height: 80vh;
+            background: #0a0a0a;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            display: flex; flex-direction: column;
+            transform: translateY(20px);
+            transition: transform 0.25s ease;
+            overflow: hidden;
+        }
+        .preview-overlay.open .preview-modal { transform: translateY(0); }
+        .preview-modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            flex-shrink: 0;
+        }
+        .preview-modal-title {
+            font-size: 0.68rem; font-weight: 700;
+            letter-spacing: 2px; text-transform: uppercase;
+            color: var(--blue-accent);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .preview-modal-title svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .preview-close-btn {
+            background: none; border: 1px solid rgba(255,255,255,0.15);
+            color: rgba(255,255,255,0.5); width: 24px; height: 24px;
+            border-radius: 50%; cursor: pointer; font-size: 11px;
+            display: flex; align-items: center; justify-content: center; transition: 0.2s;
+        }
+        .preview-close-btn:hover { border-color: var(--error-color); color: var(--error-color); }
+        .preview-iframe {
+            flex: 1; width: 100%; border: none;
+            background: #fff;
+        }
+
+        /* Footer */
+        .footer-info { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 40px 0 20px; margin-top: auto; }
+        .info-circle {
+            width: 18px; height: 18px;
+            border: 1px solid rgba(255,255,255,0.3); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; cursor: pointer; user-select: none;
+            transition: border-color 0.2s, box-shadow 0.2s; position: relative;
+        }
+        .info-circle::before { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
+        .info-circle:hover { border-color: var(--blue-accent); box-shadow: 0 0 8px rgba(0,128,255,0.4); }
+        .info-circle:hover .info-letter { color: var(--blue-accent); }
+        .info-letter { font-family: sans-serif; font-size: 11px; color: rgba(255,255,255,0.4); font-weight: bold; pointer-events: none; line-height: 1; }
+        .footer-text { font-size: 0.65rem; color: rgba(255,255,255,0.3); letter-spacing: 1.5px; text-transform: uppercase; }
+        .footer-text strong { color: rgba(255,255,255,0.5); font-weight: 600; }
+
+        /* BIO MODAL */
+        .bio-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+        .bio-overlay.open { opacity: 1; pointer-events: all; }
+        .bio-modal { width: 100%; max-width: 460px; max-height: 65vh; background: #0a0a0a; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; display: flex; flex-direction: column; transform: translateY(20px); transition: transform 0.25s ease; overflow: hidden; }
+        .bio-overlay.open .bio-modal { transform: translateY(0); }
+        .bio-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+        .bio-modal-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--blue-accent); }
+        .bio-close-btn { background: none; border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.5); width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .bio-close-btn:hover { border-color: var(--error-color); color: var(--error-color); }
+        .bio-modal-body { overflow-y: auto; padding: 18px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.1) transparent; }
+        .bio-modal-body::-webkit-scrollbar { width: 3px; }
+        .bio-modal-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+        .bio-avatar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .bio-avatar-circle { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--blue-accent); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; color: var(--blue-accent); flex-shrink: 0; background: rgba(0,128,255,0.05); }
+        .bio-name { font-size: 0.85rem; font-weight: 700; color: #fff; letter-spacing: 1px; }
+        .bio-role { font-size: 0.62rem; color: rgba(255,255,255,0.3); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+        .bio-divider { height: 1px; background: rgba(255,255,255,0.06); margin-bottom: 14px; }
+        .bio-text { font-size: 0.76rem; color: rgba(255,255,255,0.5); line-height: 1.75; }
+        .bio-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+        .bio-tag { font-size: 0.6rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 3px 9px; border: 1px solid rgba(0,128,255,0.3); color: rgba(0,128,255,0.7); border-radius: 3px; background: rgba(0,128,255,0.05); }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <span class="sidebar-title">Menu</span>
+            <button class="sidebar-close" id="sidebarClose">&#10005;</button>
+        </div>
+        <div class="sidebar-menu">
+            <div class="menu-item active" data-panel="html">
+                <div class="menu-icon"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+                <div class="menu-text"><span class="menu-label">Generator HTML</span><span class="menu-desc">Fetch HTML dari URL</span></div>
+            </div>
+            <div class="menu-item" data-panel="cssjs">
+                <div class="menu-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M2 12c0 4.4 4.5 8 10 8s10-3.6 10-8"/><path d="M2 12c0-4.4 4.5-8 10-8s10 3.6 10 8"/></svg></div>
+                <div class="menu-text"><span class="menu-label">Generator HTML CSS JS</span><span class="menu-desc">Code terpisah per file</span></div>
+            </div>
+            <div class="menu-item" data-panel="python">
+                <div class="menu-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 7 4.5 7 4.5V7h5v1H4.5S2 7.7 2 12s2.8 4.5 2.8 4.5H6v-2.2s-.1-2.8 2.8-2.8h6.2s2.7.1 2.7-2.6V5c0-2.6-2.2-3-5.7-3zM9.5 4a.75.75 0 1 1 0 1.5A.75.75 0 0 1 9.5 4z"/><path d="M12 22c5.5 0 5-2.5 5-2.5V17h-5v-1h7.5S22 16.3 22 12s-2.8-4.5-2.8-4.5H18v2.2s.1 2.8-2.8 2.8H9S6.3 12.4 6.3 15V19c0 2.6 2.2 3 5.7 3zm2.5-2a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5z"/></svg></div>
+                <div class="menu-text"><span class="menu-label">Generator Python</span><span class="menu-desc">Scraping & automation</span></div>
+                <span class="badge-beta">beta</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- TITLE BAR -->
+    <div class="title-bar">
+        <button class="hamburger-btn" id="hamburgerBtn" aria-label="Open menu">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="title-box">
+            <span id="titleText">Generator HTML</span>
+            <span class="title-beta-pill" id="titleBeta">beta</span>
+        </div>
+    </div>
+
+    <!-- ===== PANEL 1: Generator HTML ===== -->
+    <div class="panel active" id="panel-html">
+        <div class="header-section">
+            <div class="divider"></div>
+            <div class="input-group">
+                <input type="url" id="html-url" placeholder="Enter URL..." autocomplete="off">
+                <button class="gen-btn" id="html-btn"><span id="html-btn-text">GENERATE</span></button>
+            </div>
+        </div>
+        <div class="result-box" id="html-result">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <span class="badge creator-badge" id="html-creator">Creator: --</span>
+                <span class="badge status-badge" id="html-status">Status: --</span>
+                <div class="meta-grid">
+                    <span class="badge" id="html-size">Size: 0 KB</span>
+                    <span class="badge" id="html-lines">Lines of Code: 0</span>
+                </div>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" id="html-copy">
+                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    Copy
+                </button>
+                <button class="preview-btn" id="html-preview"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+                <div class="code-container" id="html-code-container">
+                    <pre id="html-code" style="margin:0;"></pre>
+                </div>
+            </div>
+            <button class="dl-btn" id="html-dl">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                DOWNLOAD HTML
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== PANEL 2: Generator HTML CSS JS ===== -->
+    <div class="panel" id="panel-cssjs">
+        <div class="header-section">
+            <div class="divider"></div>
+            <div class="input-group">
+                <input type="url" id="cssjs-url" placeholder="Enter URL..." autocomplete="off">
+                <button class="gen-btn" id="cssjs-btn"><span id="cssjs-btn-text">GENERATE</span></button>
+            </div>
+        </div>
+        <div class="result-box" id="cssjs-result">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <span class="badge creator-badge" id="cssjs-creator">Creator: --</span>
+                <span class="badge status-badge" id="cssjs-status">Status: --</span>
+                <div class="meta-grid">
+                    <span class="badge" id="cssjs-size">Size: 0 KB</span>
+                    <span class="badge" id="cssjs-lines">Lines: 0</span>
+                </div>
+            </div>
+            <div class="tab-bar" id="cssjs-tabs">
+                <button class="tab-btn active" data-tab="html">HTML</button>
+                <button class="tab-btn" data-tab="css">CSS</button>
+                <button class="tab-btn" data-tab="js">JavaScript</button>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" id="cssjs-copy">
+                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    Copy
+                </button>
+                <button class="preview-btn" id="cssjs-preview"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+                <div class="code-container" id="cssjs-code-container">
+                    <pre id="cssjs-code" style="margin:0;"></pre>
+                </div>
+            </div>
+            <div class="dl-section" id="cssjs-dl-section">
+                <button class="dl-btn" id="cssjs-dl-html"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>DOWNLOAD HTML</button>
+                <button class="dl-btn css-style" id="cssjs-dl-css"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>DOWNLOAD CSS</button>
+                <button class="dl-btn js-style" id="cssjs-dl-js"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>DOWNLOAD JS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PANEL 3: Generator Python ===== -->
+    <div class="panel" id="panel-python">
+        <div class="header-section">
+            <div class="beta-tag">BETA VERSION</div>
+            <div class="divider"></div>
+            <div class="input-group">
+                <input type="url" id="py-url" placeholder="Enter URL..." autocomplete="off">
+                <button class="gen-btn py-style" id="py-btn"><span id="py-btn-text">GENERATE PYTHON</span></button>
+            </div>
+        </div>
+        <div class="result-box" id="py-result">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <span class="badge creator-badge py" id="py-creator">Creator: --</span>
+                <span class="badge status-badge" id="py-status">Status: --</span>
+                <div class="meta-grid">
+                    <span class="badge" id="py-size">Size: 0 KB</span>
+                    <span class="badge" id="py-lines">Lines of Code: 0</span>
+                </div>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" id="py-copy">
+                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    Copy
+                </button>
+                <button class="preview-btn" id="py-preview"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+                <div class="code-container py-scroll" id="py-code-container">
+                    <pre id="py-code" style="margin:0;"></pre>
+                </div>
+            </div>
+            <button class="dl-btn py-style" id="py-dl">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                DOWNLOAD .PY
+            </button>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer-info">
+        <div class="info-circle" id="infoBtn"><span class="info-letter">i</span></div>
+        <p class="footer-text">CREATED BY <strong>ABID STUDIO</strong></p>
+    </footer>
+
+    <!-- BIO MODAL -->
+    <div class="bio-overlay" id="bioOverlay">
+        <div class="bio-modal">
+            <div class="bio-modal-header">
+                <span class="bio-modal-title">About Creator</span>
+                <button class="bio-close-btn" id="bioCloseBtn">&#10005;</button>
+            </div>
+            <div class="bio-modal-body">
+                <div class="bio-avatar">
+                    <div class="bio-avatar-circle">A</div>
+                    <div>
+                        <div class="bio-name">ABID STUDIO</div>
+                        <div class="bio-role">HTML Programmer &amp; Web Developer</div>
+                    </div>
+                </div>
+                <div class="bio-divider"></div>
+                <p class="bio-text">
+                    Saya adalah seorang programmer HTML dan web developer yang memiliki minat besar dalam dunia coding, design website, pengembangan tampilan modern, dan eksplorasi berbagai konsep digital kreatif. Sejak mulai mengenal dunia coding, saya tertarik dengan bagaimana sebuah website dapat dibuat hanya dari kumpulan barisan code sederhana yang kemudian berubah menjadi tampilan interaktif, modern, dan menarik untuk digunakan.
+                    <br><br>
+                    Bagi saya, coding bukan hanya sekadar mengetik barisan syntax di layar, tetapi juga merupakan bentuk kreativitas digital yang bisa digunakan untuk menciptakan sesuatu dari nol. Saya menikmati proses membangun struktur website menggunakan HTML, mengatur tampilan menggunakan CSS, dan menambahkan interaksi menggunakan JavaScript.
+                    <br><br>
+                    Saya sering membuat berbagai project sederhana berbasis web seperti landing page, halaman profile, dashboard modern, tampilan cyber UI, speed test interface, menu interaktif, website bertema futuristic, dan berbagai eksperimen visual lainnya.
+                    <br><br>
+                    Dalam dunia coding, saya percaya bahwa proses belajar tidak pernah berhenti. Teknologi terus berkembang dan selalu ada hal baru yang bisa dipelajari.
+                </p>
+                <div class="bio-tags">
+                    <span class="bio-tag">HTML</span>
+                    <span class="bio-tag">CSS</span>
+                    <span class="bio-tag">JavaScript</span>
+                    <span class="bio-tag">Dark UI</span>
+                    <span class="bio-tag">Cyber Style</span>
+                    <span class="bio-tag">Front-End</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PREVIEW MODAL -->
+    <div class="preview-overlay" id="previewOverlay">
+        <div class="preview-modal">
+            <div class="preview-modal-header">
+                <span class="preview-modal-title">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Preview
+                </span>
+                <button class="preview-close-btn" id="previewCloseBtn">&#10005;</button>
+            </div>
+            <iframe class="preview-iframe" id="previewIframe" sandbox="allow-scripts allow-same-origin"></iframe>
+        </div>
+    </div>
+
+<script>
+(function() {
+
+    // ===== SIDEBAR & PANEL SWITCHING =====
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const sidebarClose = document.getElementById('sidebarClose');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const titleText = document.getElementById('titleText');
+    const titleBeta = document.getElementById('titleBeta');
+
+    const panelTitles = { html: 'Generator HTML', cssjs: 'Generator HTML CSS JS', python: 'Generator Python' };
+
+    hamburgerBtn.addEventListener('click', () => { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); });
+    sidebarClose.addEventListener('click', closeSidebar);
+    sidebarOverlay.addEventListener('click', closeSidebar);
+    function closeSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); }
+
+    document.querySelectorAll('.menu-item[data-panel]').forEach(item => {
+        item.addEventListener('click', () => {
+            const target = item.dataset.panel;
+            document.querySelectorAll('.menu-item[data-panel]').forEach(m => { m.classList.remove('active','active-py'); });
+            item.classList.add(target === 'python' ? 'active-py' : 'active');
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-' + target).classList.add('active');
+            titleText.textContent = panelTitles[target];
+            titleBeta.style.display = target === 'python' ? 'inline-block' : 'none';
+            closeSidebar();
+        });
+    });
+
+    // ===== HELPERS =====
+    function fmtSize(bytes) { return bytes < 1024 ? bytes + ' B' : (bytes/1024).toFixed(2) + ' KB'; }
+
+    function applySyntax(text) {
+        let r = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        return r.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[a-z1-6]+)(.*?)&gt;/gi, (m,comm,tag,content) => {
+            if (comm) return '<span class="hl-comm">'+comm+'</span>';
+            let a = content.replace(/([-a-z]+)(=)("[^"]*"|'[^']*')/gi,' <span class="hl-attr">$1</span>=$3');
+            return '<span class="hl-tag">'+tag+'</span>'+a+'<span class="hl-tag">&gt;</span>';
+        });
+    }
+
+    function applyPySyntax(text) {
+        let r = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        r = r.replace(/(#.*)$/gm,'<span class="py-comm">$1</span>');
+        r = r.replace(/\b(import|from|def|return|if|else|elif|for|in|while|class|try|except|with|as|print|True|False|None|and|or|not|is|pass|break|continue|raise)\b/g,'<span class="py-kw">$1</span>');
+        r = r.replace(/(".*?"|'.*?')/g,'<span class="py-str">$1</span>');
+        r = r.replace(/\b(\d+)\b/g,'<span class="py-num">$1</span>');
+        return r;
+    }
+
+    function renderLines(pre, code, syntaxFn, delay) {
+        pre.innerHTML = '';
+        code.split('\n').forEach((l, i) => {
+            const s = document.createElement('span');
+            s.className = 'code-line';
+            s.innerHTML = syntaxFn(l) || '&nbsp;';
+            s.style.animationDelay = (i * (delay||0.005))+'s';
+            pre.appendChild(s);
+        });
+    }
+
+    function setStatusEl(statusEl, success) {
+        if (success) {
+            statusEl.textContent = 'Status: Success';
+            statusEl.style.color = 'var(--success-color)';
+            statusEl.style.borderColor = 'var(--success-color)';
+        } else {
+            statusEl.textContent = 'Status: Failed';
+            statusEl.style.color = 'var(--error-color)';
+            statusEl.style.borderColor = 'var(--error-color)';
+        }
+    }
+
+    function makeCopyHandler(btn, getCode) {
+        btn.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(getCode()); btn.classList.add('success'); btn.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Copied!'; }
+            catch { btn.classList.add('error'); btn.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Failed!'; }
+            setTimeout(() => { btn.classList.remove('success','error'); btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy'; }, 1000);
+        });
+    }
+
+    function dlFile(content, name, type) {
+        const b = new Blob([content],{type});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = name;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a); URL.revokeObjectURL(a.href);
+    }
+
+    function spinStart(btn, textEl, isPy) {
+        btn.disabled = true; textEl.style.opacity = '0';
+        const sp = document.createElement('div');
+        sp.className = 'btn-spinner' + (isPy ? ' py' : '');
+        btn.appendChild(sp);
+        return sp;
+    }
+    function spinStop(btn, textEl, sp) { btn.disabled = false; textEl.style.opacity = '1'; sp.remove(); }
+
+    async function fetchCode(url) {
+        const res = await fetch('https://api.resellergaming.my.id/tools/getcode?url='+encodeURIComponent(url));
+        return res.json();
+    }
+
+    // ===== PREVIEW MODAL =====
+    const previewOverlay = document.getElementById('previewOverlay');
+    const previewIframe = document.getElementById('previewIframe');
+
+    function openPreview(htmlContent) {
+        previewIframe.srcdoc = htmlContent;
+        previewOverlay.classList.add('open');
+    }
+
+    document.getElementById('previewCloseBtn').addEventListener('click', () => {
+        previewOverlay.classList.remove('open');
+        previewIframe.srcdoc = '';
+    });
+    previewOverlay.addEventListener('click', e => {
+        if (e.target === previewOverlay) {
+            previewOverlay.classList.remove('open');
+            previewIframe.srcdoc = '';
+        }
+    });
+
+    // ===== PANEL 1: HTML =====
+    let htmlCode = '';
+    const htmlBtn = document.getElementById('html-btn');
+    const htmlBtnText = document.getElementById('html-btn-text');
+    const htmlResult = document.getElementById('html-result');
+    const htmlCopy = document.getElementById('html-copy');
+    const htmlDl = document.getElementById('html-dl');
+
+    htmlBtn.addEventListener('click', async () => {
+        const url = document.getElementById('html-url').value.trim();
+        if (!url.startsWith('https://')) {
+            htmlResult.classList.add('visible');
+            setStatusEl(document.getElementById('html-status'), false);
+            document.getElementById('html-code').innerHTML = '<span class="hl-comm">// Error: Invalid URL.</span>';
+            return;
+        }
+        const sp = spinStart(htmlBtn, htmlBtnText, false);
+        try {
+            const data = await fetchCode(url);
+            htmlResult.classList.add('visible');
+            document.getElementById('html-creator').textContent = 'Creator: Abid Studio';
+            if (data.status) {
+                htmlCode = data.result.html;
+                setStatusEl(document.getElementById('html-status'), true);
+                const bytes = new Blob([htmlCode]).size;
+                document.getElementById('html-size').textContent = 'Size: ' + fmtSize(bytes);
+                document.getElementById('html-lines').textContent = 'Lines of Code: ' + htmlCode.split('\n').length;
+                htmlCopy.style.display = 'flex';
+                document.getElementById('html-preview').style.display = 'flex';
+                document.getElementById('html-code-container').style.paddingTop = '50px';
+                htmlDl.style.display = 'flex';
+                renderLines(document.getElementById('html-code'), htmlCode, applySyntax);
+            } else { setStatusEl(document.getElementById('html-status'), false); }
+        } catch { setStatusEl(document.getElementById('html-status'), false); }
+        finally { spinStop(htmlBtn, htmlBtnText, sp); }
+    });
+
+    makeCopyHandler(htmlCopy, () => htmlCode);
+    document.getElementById('html-preview').addEventListener('click', () => openPreview(htmlCode));
+    htmlDl.addEventListener('click', () => {
+        let fn = 'download.html';
+        try { const p = new URL(document.getElementById('html-url').value.trim()); const pts = p.pathname.split('/').filter(Boolean); fn = pts.length ? pts[pts.length-1].replace(/[^a-z0-9_\-.]/gi,'_')+'.html' : p.hostname.replace(/\./g,'_')+'.html'; } catch {}
+        dlFile(htmlCode, fn, 'text/html');
+    });
+
+    // ===== PANEL 2: HTML CSS JS =====
+    let cssjsFiles = { html:'', css:'', js:'' };
+    let cssjsActiveTab = 'html';
+    const cssjsBtn = document.getElementById('cssjs-btn');
+    const cssjsBtnText = document.getElementById('cssjs-btn-text');
+    const cssjsResult = document.getElementById('cssjs-result');
+    const cssjsCopy = document.getElementById('cssjs-copy');
+
+    function parseHTMLParts(html) {
+        const cssM = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)];
+        const jsM = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+        const css = cssM.map(m=>m[1].trim()).join('\n\n');
+        const js = jsM.map(m=>m[1].trim()).join('\n\n');
+        const clean = html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi,'<link rel="stylesheet" href="style.css">').replace(/<script[^>]*>[\s\S]*?<\/script>/gi,'<script src="script.js"><\/script>');
+        return { html: clean, css, js };
+    }
+
+    function buildPreviewHtml(files) {
+        // Recombine HTML + CSS + JS for preview
+        let result = files.html;
+        if (files.css) {
+            result = result.replace('<link rel="stylesheet" href="style.css">', '<style>'+files.css+'</style>');
+        }
+        if (files.js) {
+            result = result.replace('<script src="script.js"><\/script>', '<script>'+files.js+'<\/script>');
+        }
+        return result;
+    }
+
+    function cssjsRenderTab(tab) {
+        cssjsActiveTab = tab;
+        const code = cssjsFiles[tab] || '/* empty */';
+        const bytes = new Blob([code]).size;
+        document.getElementById('cssjs-size').textContent = 'Size: ' + fmtSize(bytes);
+        document.getElementById('cssjs-lines').textContent = 'Lines: ' + code.split('\n').length;
+        renderLines(document.getElementById('cssjs-code'), code, applySyntax, 0.003);
+    }
+
+    document.querySelectorAll('#cssjs-tabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#cssjs-tabs .tab-btn').forEach(b=>b.classList.remove('active'));
+            btn.classList.add('active');
+            cssjsRenderTab(btn.dataset.tab);
+        });
+    });
+
+    cssjsBtn.addEventListener('click', async () => {
+        const url = document.getElementById('cssjs-url').value.trim();
+        if (!url.startsWith('https://')) {
+            cssjsResult.classList.add('visible');
+            setStatusEl(document.getElementById('cssjs-status'), false);
+            document.getElementById('cssjs-code').innerHTML = '<span class="hl-comm">// Error: Invalid URL.</span>';
+            return;
+        }
+        const sp = spinStart(cssjsBtn, cssjsBtnText, false);
+        try {
+            const data = await fetchCode(url);
+            cssjsResult.classList.add('visible');
+            document.getElementById('cssjs-creator').textContent = 'Creator: Abid Studio';
+            if (data.status) {
+                cssjsFiles = parseHTMLParts(data.result.html);
+                setStatusEl(document.getElementById('cssjs-status'), true);
+                cssjsCopy.style.display = 'flex';
+                document.getElementById('cssjs-preview').style.display = 'flex';
+                document.getElementById('cssjs-code-container').style.paddingTop = '50px';
+                document.getElementById('cssjs-dl-section').style.display = 'flex';
+                document.querySelectorAll('#cssjs-tabs .tab-btn').forEach(b=>b.classList.remove('active'));
+                document.querySelector('#cssjs-tabs .tab-btn[data-tab="html"]').classList.add('active');
+                cssjsRenderTab('html');
+            } else { setStatusEl(document.getElementById('cssjs-status'), false); }
+        } catch { setStatusEl(document.getElementById('cssjs-status'), false); }
+        finally { spinStop(cssjsBtn, cssjsBtnText, sp); }
+    });
+
+    makeCopyHandler(cssjsCopy, () => cssjsFiles[cssjsActiveTab] || '');
+    document.getElementById('cssjs-preview').addEventListener('click', () => openPreview(buildPreviewHtml(cssjsFiles)));
+    document.getElementById('cssjs-dl-html').addEventListener('click', () => dlFile(cssjsFiles.html,'index.html','text/html'));
+    document.getElementById('cssjs-dl-css').addEventListener('click', () => dlFile(cssjsFiles.css,'style.css','text/css'));
+    document.getElementById('cssjs-dl-js').addEventListener('click', () => dlFile(cssjsFiles.js,'script.js','text/javascript'));
+
+    // ===== PANEL 3: Python =====
+    let pyCode = '';
+    const pyBtn = document.getElementById('py-btn');
+    const pyBtnText = document.getElementById('py-btn-text');
+    const pyResult = document.getElementById('py-result');
+    const pyCopy = document.getElementById('py-copy');
+    const pyDl = document.getElementById('py-dl');
+
+    function makePyCode(html, url) {
+        return 'import requests\nfrom bs4 import BeautifulSoup\n\n# Generated by Abid Studio - Generator Python (Beta)\n# Source URL: '+url+'\n\ndef scrape_page(url):\n    headers = {\n        \'User-Agent\': \'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36\'\n    }\n    \n    response = requests.get(url, headers=headers)\n    response.raise_for_status()\n    \n    soup = BeautifulSoup(response.text, \'html.parser\')\n    \n    # Title\n    title = soup.find(\'title\')\n    print("Title:", title.get_text() if title else "No title")\n    \n    # Meta description\n    meta_desc = soup.find(\'meta\', attrs={\'name\': \'description\'})\n    if meta_desc:\n        print("Description:", meta_desc.get(\'content\', \'\'))\n    \n    # All links\n    links = soup.find_all(\'a\', href=True)\n    print(f"\\nFound {len(links)} links:")\n    for link in links[:10]:\n        print(" -", link[\'href\'], "|", link.get_text(strip=True)[:50])\n    \n    # All images\n    images = soup.find_all(\'img\', src=True)\n    print(f"\\nFound {len(images)} images:")\n    for img in images[:5]:\n        print(" -", img[\'src\'])\n    \n    # Headings\n    for tag in [\'h1\', \'h2\', \'h3\']:\n        headings = soup.find_all(tag)\n        if headings:\n            print(f"\\n{tag.upper()} tags ({len(headings)}):")\n            for h in headings[:3]:\n                print(" -", h.get_text(strip=True)[:80])\n    \n    return soup\n\nif __name__ == "__main__":\n    url = "'+url+'"\n    result = scrape_page(url)\n    print("\\n[Done] Scraping complete.")';
+    }
+
+    pyBtn.addEventListener('click', async () => {
+        const url = document.getElementById('py-url').value.trim();
+        if (!url.startsWith('https://')) {
+            pyResult.classList.add('visible');
+            setStatusEl(document.getElementById('py-status'), false);
+            document.getElementById('py-code').innerHTML = '<span class="py-comm"># Error: Invalid URL.</span>';
+            return;
+        }
+        const sp = spinStart(pyBtn, pyBtnText, true);
+        try {
+            const data = await fetchCode(url);
+            pyResult.classList.add('visible');
+            document.getElementById('py-creator').textContent = 'Creator: Abid Studio';
+            if (data.status) {
+                pyCode = makePyCode(data.result.html, url);
+                setStatusEl(document.getElementById('py-status'), true);
+                const bytes = new Blob([pyCode]).size;
+                document.getElementById('py-size').textContent = 'Size: ' + fmtSize(bytes);
+                document.getElementById('py-lines').textContent = 'Lines of Code: ' + pyCode.split('\n').length;
+                pyCopy.style.display = 'flex';
+                document.getElementById('py-preview').style.display = 'flex';
+                document.getElementById('py-code-container').style.paddingTop = '50px';
+                pyDl.style.display = 'flex';
+                renderLines(document.getElementById('py-code'), pyCode, applyPySyntax);
+            } else { setStatusEl(document.getElementById('py-status'), false); }
+        } catch { setStatusEl(document.getElementById('py-status'), false); }
+        finally { spinStop(pyBtn, pyBtnText, sp); }
+    });
+
+    makeCopyHandler(pyCopy, () => pyCode);
+    document.getElementById('py-preview').addEventListener('click', () => {
+        // For Python, show code in styled pre block inside iframe
+        const code = pyCode;
+        const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:16px;background:#050505;color:#ccc;font-family:\'Fira Code\',monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word;}</style></head><body>'+code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</body></html>';
+        openPreview(html);
+    });
+    pyDl.addEventListener('click', () => dlFile(pyCode, 'scraper.py', 'text/x-python'));
+
+    // ===== BIO MODAL =====
+    const bioOverlay = document.getElementById('bioOverlay');
+    document.getElementById('infoBtn').addEventListener('click', () => bioOverlay.classList.add('open'));
+    document.getElementById('bioCloseBtn').addEventListener('click', () => bioOverlay.classList.remove('open'));
+    bioOverlay.addEventListener('click', e => { if (e.target === bioOverlay) bioOverlay.classList.remove('open'); });
+
+})();
+</script>
+</body>
+  </html>
